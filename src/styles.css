@@ -186,10 +186,22 @@
   color: var(--elissa-gold); text-shadow: 0 0 10px var(--elissa-glow); padding-left: 0.5em; }
 @media (prefers-reduced-motion: reduce) { .elissa-name { animation: none; } }
 
-/* Layered plaza scene: the stage covers its container (like object-cover) and every layer sits on it in % */
-.plaza-root { container-type: size; }
-.plaza-stage {
-  position: absolute; left: 50%; top: 50%;
-  transform: translate(-50%, -50%);
+/* Layered plaza world. The stage (centre bay) is as big as it needs to be to cover the screen, like object-cover,
+   so nothing is zoomed; the world around it (side bays, upper sky) is bigger than the screen and #camera slides it.
+   The ratios are the stage sizes in src/components/plaza/sceneLayers.ts. */
+.plaza-root {
+  container-type: size;
+  --plaza-ratio: calc(2560 / 1429);
+  --plaza-sw: max(100cqw, calc(100cqh * var(--plaza-ratio)));
+  --plaza-sh: max(100cqh, calc(100cqw / var(--plaza-ratio)));
 }
+@media (orientation: portrait) { .plaza-root { --plaza-ratio: calc(1440 / 2580); } }
+.plaza-world { position: absolute; left: 0; top: 0; width: var(--plaza-sw); height: var(--plaza-sh); will-change: transform; }
+.plaza-stage, .plaza-bay { position: absolute; inset: 0; }
+/* Side bays mirror the centre bay; 1px overlap hides the seam */
+.plaza-bay-left { transform: translateX(calc(-100% + 1px)) scaleX(-1); }
+.plaza-bay-right { transform: translateX(calc(100% - 1px)) scaleX(-1); }
+@keyframes plaza-twinkle { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+.plaza-stars { animation: plaza-twinkle 5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .plaza-stars { animation: none; } }
 .plaza-layer { position: absolute; max-width: none; user-select: none; pointer-events: none; }

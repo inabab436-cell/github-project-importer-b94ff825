@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useRef } from "react";
 import { PlazaScene } from "@/components/plaza/PlazaScene";
 import { FIRST_PAINT } from "@/components/plaza/sceneLayers";
 import { Character } from "@/components/plaza/Character";
@@ -57,29 +58,30 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const { agents, camera, walkTo } = useCrowd(START);
+  const stageRef = useRef<HTMLDivElement>(null);
   return (
-    <main className="plaza-root relative h-dvh w-full overflow-hidden bg-background">
+    <main
+      className="plaza-root relative h-dvh w-full overflow-hidden bg-background"
+      onClick={(e) => {
+        // Tap anywhere on the floor to walk; the point is measured against the stage (centre bay).
+        const stage = stageRef.current;
+        if (stage === null) {
+          return;
+        }
+        const r = stage.getBoundingClientRect();
+        const x = ((e.clientX - r.left) / r.width) * 100,
+          y = ((e.clientY - r.top) / r.height) * 100;
+        if (y > 25) {
+          walkTo(x, y);
+        }
+      }}
+    >
       {/* Camera: the whole world (scene + characters) slides to follow "me"; the HUD stays put */}
-      <div
-        id="camera"
-        className="absolute inset-0 origin-top-left will-change-transform"
-        style={{ transform: cameraTransform(camera) }}
-      >
+      <div id="camera" className="plaza-world" style={{ transform: cameraTransform(camera) }}>
         {/* Scene layer: sky, floor, wall and every decoration are separate layers */}
         <PlazaScene />
-        {/* Characters layer: tap the floor to walk */}
-        <div
-          id="characters-layer"
-          className="absolute inset-0"
-          onClick={(e) => {
-            const r = e.currentTarget.getBoundingClientRect();
-            const x = ((e.clientX - r.left) / r.width) * 100,
-              y = ((e.clientY - r.top) / r.height) * 100;
-            if (y > 25) {
-              walkTo(x, y);
-            }
-          }}
-        >
+        {/* Characters layer: positions are in % of the stage and may reach into the side bays */}
+        <div id="characters-layer" ref={stageRef} className="absolute inset-0">
           {agents.map((p) => (
             <Character
               key={p.id}
@@ -88,7 +90,9 @@ function Index() {
               x={p.x}
               y={p.y}
               facing={p.facing}
-              action={p.moving ? "walk" : p.bubble !== undefined && p.bubble !== "" ? "wave" : "idle"}
+              action={
+                p.moving ? "walk" : p.bubble !== undefined && p.bubble !== "" ? "wave" : "idle"
+              }
               selected={p.id === "me"}
               bubble={p.bubble}
             />

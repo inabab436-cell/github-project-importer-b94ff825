@@ -1,10 +1,16 @@
-// Plaza camera: the world (scene + characters) is zoomed in and slides so the followed character stays in view.
-// x / y are the world's offset in % of the screen; the world never slides far enough to show past its edges.
+// Plaza camera: the world is drawn at its normal size (no zoom) and is larger than the screen,
+// so it slides to keep the followed character in view.
+// Everything is measured in stage units: the centre bay is 0..100 on both axes, the side bays
+// widen it on x and the upper sky extends it above y = 0.
+import { SKY_EXTRA } from "./sceneLayers";
 
+/** The point of the world the camera looks at, in stage units. */
 export type Camera = { x: number; y: number };
 
-/** How far the world is zoomed in; above 1 so the camera has room to travel. */
-export const ZOOM = 1.4;
+export const WORLD = { minX: -100, maxX: 200, minY: -SKY_EXTRA, maxY: 100 };
+
+/** Characters stay on the floor: below the wall line and a little inside the side edges. */
+const WALK = { minX: WORLD.minX + 4, maxX: WORLD.maxX - 4, minY: 25, maxY: 100 };
 /** Aim a little above the feet so the whole body sits near the middle of the screen. */
 const BODY_LIFT = 8;
 /** Higher is snappier; the camera eases towards its goal instead of jumping. */
@@ -13,21 +19,28 @@ const EASE = 3.5;
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
 
-// Offset that centres the point (fx, fy), given in % of the world, without leaving the world.
-export function cameraGoal(fx: number, fy: number): Camera {
-  const min = 100 - 100 * ZOOM;
-  return {
-    x: clamp(50 - ZOOM * fx, min, 0),
-    y: clamp(50 - ZOOM * (fy - BODY_LIFT), min, 0),
-  };
+// Nearest walkable point to a tapped point.
+export function walkTarget(x: number, y: number): Camera {
+  return { x: clamp(x, WALK.minX, WALK.maxX), y: clamp(y, WALK.minY, WALK.maxY) };
 }
 
-// One smoothing step from the current offset towards the goal.
+// Where the camera wants to look for a character standing at (fx, fy).
+export function cameraGoal(fx: number, fy: number): Camera {
+  return { x: fx, y: fy - BODY_LIFT };
+}
+
+// One smoothing step from the current focus towards the goal.
 export function followCamera(cam: Camera, goal: Camera, dt: number): Camera {
   const k = 1 - Math.exp(-EASE * dt);
   return { x: cam.x + (goal.x - cam.x) * k, y: cam.y + (goal.y - cam.y) * k };
 }
 
+// Slides the world so the focus is mid-screen; the clamps stop at the world's edges.
+// --plaza-sw / --plaza-sh are the stage size on screen (src/styles.css).
 export function cameraTransform(cam: Camera): string {
-  return `translate(${cam.x}%, ${cam.y}%) scale(${ZOOM})`;
+  const sw = "var(--plaza-sw)";
+  const sh = "var(--plaza-sh)";
+  const tx = `clamp(calc(100cqw - ${WORLD.maxX / 100} * ${sw}), calc(50cqw - ${cam.x / 100} * ${sw}), calc(${-WORLD.minX / 100} * ${sw}))`;
+  const ty = `clamp(calc(100cqh - ${WORLD.maxY / 100} * ${sh}), calc(50cqh - ${cam.y / 100} * ${sh}), calc(${-WORLD.minY / 100} * ${sh}))`;
+  return `translate(${tx}, ${ty})`;
 }

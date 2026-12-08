@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Skin } from "./Character";
-import { cameraGoal, followCamera } from "./camera";
+import { cameraGoal, followCamera, walkTarget } from "./camera";
 import type { Camera } from "./camera";
 
 export type Agent = {
@@ -101,8 +101,9 @@ export function useCrowd(initial: Array<Agent>): Crowd {
   const walkTo = (x: number, y: number): void => {
     const me = findMe(ref.current);
     if (me !== undefined) {
-      me.tx = x;
-      me.ty = y;
+      const target = walkTarget(x, y);
+      me.tx = target.x;
+      me.ty = target.y;
     }
   };
   return { agents, camera, walkTo };

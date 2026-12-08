@@ -2,6 +2,8 @@
 // x / y / w / h are % of the stage, so every layer can be moved, resized, swapped or hidden on its own.
 
 import landscape_sky from "@/assets/plaza/landscape/sky.webp";
+import landscape_sky_upper from "@/assets/plaza/landscape/sky-upper.webp";
+import landscape_stars from "@/assets/plaza/landscape/stars.webp";
 import landscape_moon from "@/assets/plaza/landscape/moon.webp";
 import landscape_floor from "@/assets/plaza/landscape/floor.webp";
 import landscape_circle from "@/assets/plaza/landscape/circle.webp";
@@ -23,6 +25,8 @@ import landscape_pearl_2 from "@/assets/plaza/landscape/pearl-2.webp";
 import landscape_pearl_3 from "@/assets/plaza/landscape/pearl-3.webp";
 import landscape_pearl_4 from "@/assets/plaza/landscape/pearl-4.webp";
 import portrait_sky from "@/assets/plaza/portrait/sky.webp";
+import portrait_sky_upper from "@/assets/plaza/portrait/sky-upper.webp";
+import portrait_stars from "@/assets/plaza/portrait/stars.webp";
 import portrait_moon from "@/assets/plaza/portrait/moon.webp";
 import portrait_floor from "@/assets/plaza/portrait/floor.webp";
 import portrait_circle from "@/assets/plaza/portrait/circle.webp";
@@ -52,7 +56,12 @@ export type SceneLayer = {
   /** natural pixel size of the layer file */
   pw: number;
   ph: number;
+  /** Also drawn, mirrored, in the two side bays that widen the plaza (structure and fixtures only). */
+  wings?: true;
 };
+
+/** Extra night sky above the stage, in % of the stage height. */
+export const SKY_EXTRA = 35;
 export type Scene = { width: number; height: number; layers: Array<SceneLayer> };
 export type Orientation = "landscape" | "portrait";
 
@@ -61,7 +70,39 @@ export const SCENES: Record<Orientation, Scene> = {
     width: 2560,
     height: 1429,
     layers: [
-      { id: "sky", src: landscape_sky, x: 0.0, y: 0.0, w: 100.0, h: 25.2624, pw: 2560, ph: 361 },
+      {
+        id: "sky",
+        src: landscape_sky,
+        x: 0.0,
+        y: 0.0,
+        w: 100.0,
+        h: 25.2624,
+        pw: 2560,
+        ph: 361,
+        wings: true,
+      },
+      {
+        id: "sky-upper",
+        src: landscape_sky_upper,
+        x: 0,
+        y: -SKY_EXTRA,
+        w: 100,
+        h: SKY_EXTRA + 0.2,
+        pw: 1280,
+        ph: 250,
+        wings: true,
+      },
+      {
+        id: "stars",
+        src: landscape_stars,
+        x: 0,
+        y: -SKY_EXTRA,
+        w: 100,
+        h: SKY_EXTRA + 5,
+        pw: 1600,
+        ph: 357,
+        wings: true,
+      },
       {
         id: "moon",
         src: landscape_moon,
@@ -81,6 +122,7 @@ export const SCENES: Record<Orientation, Scene> = {
         h: 48.0756,
         pw: 2560,
         ph: 687,
+        wings: true,
       },
       {
         id: "circle",
@@ -92,7 +134,17 @@ export const SCENES: Record<Orientation, Scene> = {
         pw: 1027,
         ph: 511,
       },
-      { id: "wall", src: landscape_wall, x: 0.0, y: 0.07, w: 100.0, h: 66.69, pw: 2560, ph: 953 },
+      {
+        id: "wall",
+        src: landscape_wall,
+        x: 0.0,
+        y: 0.07,
+        w: 100.0,
+        h: 66.69,
+        pw: 2560,
+        ph: 953,
+        wings: true,
+      },
       {
         id: "horse",
         src: landscape_horse,
@@ -182,6 +234,7 @@ export const SCENES: Record<Orientation, Scene> = {
         h: 23.0231,
         pw: 184,
         ph: 329,
+        wings: true,
       },
       {
         id: "lantern-2",
@@ -192,6 +245,7 @@ export const SCENES: Record<Orientation, Scene> = {
         h: 18.9643,
         pw: 179,
         ph: 271,
+        wings: true,
       },
       {
         id: "lantern-3",
@@ -202,6 +256,7 @@ export const SCENES: Record<Orientation, Scene> = {
         h: 18.8244,
         pw: 182,
         ph: 269,
+        wings: true,
       },
       {
         id: "lantern-4",
@@ -212,6 +267,7 @@ export const SCENES: Record<Orientation, Scene> = {
         h: 22.1134,
         pw: 191,
         ph: 316,
+        wings: true,
       },
       {
         id: "pearl-1",
@@ -222,6 +278,7 @@ export const SCENES: Record<Orientation, Scene> = {
         h: 14.0658,
         pw: 196,
         ph: 201,
+        wings: true,
       },
       {
         id: "pearl-2",
@@ -232,6 +289,7 @@ export const SCENES: Record<Orientation, Scene> = {
         h: 12.3163,
         pw: 180,
         ph: 176,
+        wings: true,
       },
       {
         id: "pearl-3",
@@ -242,6 +300,7 @@ export const SCENES: Record<Orientation, Scene> = {
         h: 12.0364,
         pw: 181,
         ph: 172,
+        wings: true,
       },
       {
         id: "pearl-4",
@@ -252,6 +311,7 @@ export const SCENES: Record<Orientation, Scene> = {
         h: 13.5759,
         pw: 199,
         ph: 194,
+        wings: true,
       },
     ],
   },
@@ -259,7 +319,39 @@ export const SCENES: Record<Orientation, Scene> = {
     width: 1440,
     height: 2580,
     layers: [
-      { id: "sky", src: portrait_sky, x: 0.0, y: 0.0, w: 100.0, h: 14.3798, pw: 1440, ph: 371 },
+      {
+        id: "sky",
+        src: portrait_sky,
+        x: 0.0,
+        y: 0.0,
+        w: 100.0,
+        h: 14.3798,
+        pw: 1440,
+        ph: 371,
+        wings: true,
+      },
+      {
+        id: "sky-upper",
+        src: portrait_sky_upper,
+        x: 0,
+        y: -SKY_EXTRA,
+        w: 100,
+        h: SKY_EXTRA + 0.2,
+        pw: 720,
+        ph: 451,
+        wings: true,
+      },
+      {
+        id: "stars",
+        src: portrait_stars,
+        x: 0,
+        y: -SKY_EXTRA,
+        w: 100,
+        h: SKY_EXTRA + 5,
+        pw: 1440,
+        ph: 1032,
+        wings: true,
+      },
       {
         id: "moon",
         src: portrait_moon,
@@ -279,6 +371,7 @@ export const SCENES: Record<Orientation, Scene> = {
         h: 75.814,
         pw: 1440,
         ph: 1956,
+        wings: true,
       },
       {
         id: "circle",
@@ -299,6 +392,7 @@ export const SCENES: Record<Orientation, Scene> = {
         h: 31.0078,
         pw: 1440,
         ph: 800,
+        wings: true,
       },
       {
         id: "horse",
@@ -369,6 +463,7 @@ export const SCENES: Record<Orientation, Scene> = {
         h: 7.7907,
         pw: 126,
         ph: 201,
+        wings: true,
       },
       {
         id: "lantern-2",
@@ -379,6 +474,7 @@ export const SCENES: Record<Orientation, Scene> = {
         h: 7.1705,
         pw: 127,
         ph: 185,
+        wings: true,
       },
       {
         id: "lantern-3",
@@ -389,6 +485,7 @@ export const SCENES: Record<Orientation, Scene> = {
         h: 7.2093,
         pw: 122,
         ph: 186,
+        wings: true,
       },
       {
         id: "lantern-4",
@@ -399,6 +496,7 @@ export const SCENES: Record<Orientation, Scene> = {
         h: 7.8295,
         pw: 129,
         ph: 202,
+        wings: true,
       },
       {
         id: "pearl-1",
@@ -409,6 +507,7 @@ export const SCENES: Record<Orientation, Scene> = {
         h: 5.1163,
         pw: 137,
         ph: 132,
+        wings: true,
       },
       {
         id: "pearl-2",
@@ -419,6 +518,7 @@ export const SCENES: Record<Orientation, Scene> = {
         h: 4.845,
         pw: 128,
         ph: 125,
+        wings: true,
       },
       {
         id: "pearl-3",
@@ -429,6 +529,7 @@ export const SCENES: Record<Orientation, Scene> = {
         h: 4.7287,
         pw: 129,
         ph: 122,
+        wings: true,
       },
       {
         id: "pearl-4",
@@ -439,6 +540,7 @@ export const SCENES: Record<Orientation, Scene> = {
         h: 5.1938,
         pw: 136,
         ph: 134,
+        wings: true,
       },
     ],
   },
