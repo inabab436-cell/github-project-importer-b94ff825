@@ -1,4 +1,20 @@
-# Welcome to your Lovable project
+# Fanelissahsycwheb
+
+ستكون هذه منصه للفانز خاص بفنان معين
+
+لا اريد بناء اي شي اخر غير هذا
+
+
+
+صمم الساحه فقط بدون شخصيات
+
+نفس المنظور
+
+ابعاد مناسبه للرأسي والأفقي 
+
+جوده عاليه
+
+بيئه مناسبه للتطوير لها أو إضافة شخصيات
 
 This project was built with [Lovable](https://lovable.dev).
 

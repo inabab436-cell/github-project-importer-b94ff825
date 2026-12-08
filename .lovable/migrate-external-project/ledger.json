@@ -1,0 +1,4 @@
+[
+  {"capability":"code (plaza page, characters, styles, images, lint setup)","source":"github inabab436-cell/github-project-importer","outcome":"migrate","status":"verified","next_action":"none"},
+  {"capability":"schema / records / auth / storage / payments / email / endpoints / schedules / secrets","source":"github inabab436-cell/github-project-importer","outcome":"absent in source","status":"verified","next_action":"none"}
+]

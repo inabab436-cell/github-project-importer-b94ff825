@@ -28,3 +28,34 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Plaza
+
+- Plaza scene: never a flat picture. src/components/plaza/PlazaScene.tsx draws one stage per orientation from src/components/plaza/sceneLayers.ts (sky, floor, wall, then each decoration as its own file in src/assets/plaza/<orientation>/, positioned in % of the stage); characters go inside #characters-layer and HUD inside #ui-layer in src/routes/index.tsx. Why: the user edits single elements later, so new art is added as a new layer, never baked into another.
+- Characters: 2D sprites split into six stacked same-canvas parts (leg-l, leg-r, body, arm-l, arm-r, head) listed in src/components/plaza/characterParts.ts and rigged with CSS keyframes (idle/walk/wave) in Character.tsx; a new skin ships the same six parts. Movement and look-at in useCrowd.ts; characters never push each other (others are real users), overlap is handled by depth layering (zIndex from y), positioned in % with depth scaling. Why: user wants non-3D, animation-ready, editable characters.
+- src/assets/plaza/source/ holds the original flat drawings as masters only; never import them in the app. Why: they are the reference when a layer is re-cut.
+
+
+## Linting
+
+The `lint` script runs ESLint, then Oxlint with the strict rule set in
+`tools/oxlint/strict.ts`, which `oxlint.config.ts` loads. Run it after
+changing code and fix each finding in the code: do not disable a rule, add an
+ignore, or add a cast to make it pass. The set is stricter than a usual React
+setup: no `as` casts, `any` or `console`; named imports, not `import * as`;
+return types on exports; braces on every `if`; explicit conditions
+(`value !== null`, not `value`). Some rules read types, so fix type errors
+first. `oxlint.config.ts` turns off the rules the starter files and
+`src/components/ui/` break as shipped: add nothing to those lists. Oxlint
+skips the files Lovable Cloud and Lovable Auth generate under
+`src/integrations/`. Both tools skip the Lovable Emails files
+(`src/routes/lovable/email/`, `src/routes/email/unsubscribe.ts`,
+`src/lib/email-templates/`), companion apps (`expo/`, `mobile/`, `desktop/`),
+`.lovable/` and agent tooling folders. The script reports ESLint errors only;
+formatting is a warning, which `bunx eslint .` shows and `bunx eslint --fix .`
+applies. Oxlint runs only after ESLint passes. When Lovable reports a `lint`
+build error, that is this script failing after your last edit. The rules
+belong to this project, so change one only when the user asks for a different
+standard. Only Oxlint loads `tools/oxlint/`, `@cloudflare/oxlint-config`,
+`@oxlint/plugins` and `oxlint-tsgolint`, so keep them even when a tool reports
+them unused.

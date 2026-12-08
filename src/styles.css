@@ -154,3 +154,42 @@
     color: var(--color-foreground);
   }
 }
+
+/* Plaza character animations: cutout rig (torso + legs) driven by CSS */
+@keyframes plaza-breathe { 0%,100% { transform: translateY(0) rotate(-0.6deg) scaleY(1); } 50% { transform: translateY(-0.6%) rotate(0.6deg) scaleY(1.012); } }
+@keyframes plaza-sway { 0%,100% { transform: translateX(-0.6%); } 50% { transform: translateX(0.6%); } }
+@keyframes plaza-bob { 0%,50%,100% { transform: translateY(0); } 25%,75% { transform: translateY(-3%); } }
+@keyframes plaza-torso-walk { 0%,50%,100% { transform: rotate(2deg); } 25%,75% { transform: rotate(-1deg) translateY(-1%); } }
+@keyframes plaza-step-l { 0%,100% { transform: rotate(14deg); } 50% { transform: rotate(-14deg); } }
+@keyframes plaza-step-r { 0%,100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } }
+@keyframes plaza-wave { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes plaza-ring { 0%,100% { opacity: 0.6; } 50% { opacity: 1; } }
+.plaza-idle { animation: plaza-sway 4s ease-in-out infinite; }
+.plaza-idle .plaza-torso { animation: plaza-breathe 3s ease-in-out infinite; animation-delay: inherit; }
+.plaza-walk { animation: plaza-bob 0.6s linear infinite; }
+.plaza-walk .plaza-torso { animation: plaza-torso-walk 0.6s ease-in-out infinite; }
+.plaza-walk .plaza-leg-l { animation: plaza-step-l 0.6s ease-in-out infinite; }
+.plaza-walk .plaza-leg-r { animation: plaza-step-r 0.6s ease-in-out infinite; }
+.plaza-wave .plaza-torso { animation: plaza-wave 0.9s ease-in-out infinite; }
+.plaza-ring { border: 3px solid var(--plaza-glow); box-shadow: 0 0 12px var(--plaza-glow); animation: plaza-ring 1.5s ease-in-out infinite; }
+:root { --plaza-glow: oklch(0.72 0.17 255); }
+
+/* Elissa identity: champagne gold title over the night sky */
+:root { --elissa-gold: oklch(0.86 0.12 85); --elissa-gold-deep: oklch(0.68 0.13 70); --elissa-glow: oklch(0.9 0.1 85 / 0.55); }
+@keyframes elissa-shimmer { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+.elissa-title { line-height: 1; white-space: nowrap; }
+.elissa-name { font-family: "Great Vibes", cursive; font-size: clamp(3rem, 11vmin, 7rem);
+  background: linear-gradient(100deg, var(--elissa-gold-deep), var(--elissa-gold), oklch(0.97 0.04 90), var(--elissa-gold), var(--elissa-gold-deep));
+  background-size: 250% 100%; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 14px var(--elissa-glow)); animation: elissa-shimmer 6s ease-in-out infinite; padding: 0 0.2em; }
+.elissa-album { font-family: "Cinzel", serif; font-weight: 700; font-size: clamp(0.8rem, 2.6vmin, 1.4rem); letter-spacing: 0.5em; margin-top: 0.1em;
+  color: var(--elissa-gold); text-shadow: 0 0 10px var(--elissa-glow); padding-left: 0.5em; }
+@media (prefers-reduced-motion: reduce) { .elissa-name { animation: none; } }
+
+/* Layered plaza scene: the stage covers its container (like object-cover) and every layer sits on it in % */
+.plaza-root { container-type: size; }
+.plaza-stage {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+}
+.plaza-layer { position: absolute; max-width: none; user-select: none; pointer-events: none; }
