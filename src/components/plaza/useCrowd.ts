@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Skin } from "./Character";
+import { cameraGoal, followCamera } from "./camera";
+import type { Camera } from "./camera";
 
 export type Agent = {
   id: string;
@@ -13,7 +15,12 @@ export type Agent = {
   bubble?: string | undefined;
 };
 
-export type Crowd = { agents: Array<Agent>; walkTo: (x: number, y: number) => void };
+export type Crowd = {
+  agents: Array<Agent>;
+  /** Follows "me": eases after the character while it walks. */
+  camera: Camera;
+  walkTo: (x: number, y: number) => void;
+};
 
 /** Y is weighted more for distance checks (depth is compressed). */
 const Y_W = 1.8;
@@ -58,6 +65,13 @@ function lookAt(p: Agent, crowd: Array<Agent>, me: Agent | undefined): void {
 export function useCrowd(initial: Array<Agent>): Crowd {
   const ref = useRef(initial.map((a) => structuredClone(a)));
   const [agents, setAgents] = useState(ref.current);
+  const camRef = useRef<Camera>({ x: 0, y: 0 });
+  const [camera, setCamera] = useState<Camera>(() => {
+    const me = findMe(ref.current);
+    const start = me === undefined ? cameraGoal(50, 50) : cameraGoal(me.x, me.y);
+    camRef.current = start;
+    return start;
+  });
   useEffect(() => {
     let last = performance.now();
     let raf = 0;
@@ -73,6 +87,10 @@ export function useCrowd(initial: Array<Agent>): Crowd {
         lookAt(p, crowd, me);
       }
       setAgents(crowd.map((p) => structuredClone(p)));
+      if (me !== undefined) {
+        camRef.current = followCamera(camRef.current, cameraGoal(me.x, me.y), dt);
+        setCamera(camRef.current);
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -87,5 +105,5 @@ export function useCrowd(initial: Array<Agent>): Crowd {
       me.ty = y;
     }
   };
-  return { agents, walkTo };
+  return { agents, camera, walkTo };
 }

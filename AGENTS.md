@@ -33,6 +33,7 @@ use the editor.
 
 - Plaza scene: never a flat picture. src/components/plaza/PlazaScene.tsx draws one stage per orientation from src/components/plaza/sceneLayers.ts (sky, floor, wall, then each decoration as its own file in src/assets/plaza/<orientation>/, positioned in % of the stage); characters go inside #characters-layer and HUD inside #ui-layer in src/routes/index.tsx. Why: the user edits single elements later, so new art is added as a new layer, never baked into another.
 - Characters: 2D sprites split into six stacked same-canvas parts (leg-l, leg-r, body, arm-l, arm-r, head) listed in src/components/plaza/characterParts.ts and rigged with CSS keyframes (idle/walk/wave) in Character.tsx; a new skin ships the same six parts. Movement and look-at in useCrowd.ts; characters never push each other (others are real users), overlap is handled by depth layering (zIndex from y), positioned in % with depth scaling. Why: user wants non-3D, animation-ready, editable characters.
+- Camera: #camera in src/routes/index.tsx wraps the scene and #characters-layer and is moved by one CSS transform from src/components/plaza/camera.ts (zoomed world, offset eased towards "me" in useCrowd.ts, clamped to the world edges); #ui-layer stays outside it. Why: anything that belongs to the world must move with the camera, the HUD must not.
 - src/assets/plaza/source/ holds the original flat drawings as masters only; never import them in the app. Why: they are the reference when a layer is re-cut.
 
 

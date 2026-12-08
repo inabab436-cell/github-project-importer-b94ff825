@@ -3,6 +3,7 @@ import { PlazaScene } from "@/components/plaza/PlazaScene";
 import { FIRST_PAINT } from "@/components/plaza/sceneLayers";
 import { Character } from "@/components/plaza/Character";
 import { useCrowd } from "@/components/plaza/useCrowd";
+import { cameraTransform } from "@/components/plaza/camera";
 import type { Agent } from "@/components/plaza/useCrowd";
 
 const a = (
@@ -55,37 +56,44 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const { agents, walkTo } = useCrowd(START);
+  const { agents, camera, walkTo } = useCrowd(START);
   return (
     <main className="plaza-root relative h-dvh w-full overflow-hidden bg-background">
-      {/* Scene layer: sky, floor, wall and every decoration are separate layers */}
-      <PlazaScene />
-      {/* Characters layer: tap the floor to walk */}
+      {/* Camera: the whole world (scene + characters) slides to follow "me"; the HUD stays put */}
       <div
-        id="characters-layer"
-        className="absolute inset-0"
-        onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          const x = ((e.clientX - r.left) / r.width) * 100,
-            y = ((e.clientY - r.top) / r.height) * 100;
-          if (y > 25) {
-            walkTo(x, y);
-          }
-        }}
+        id="camera"
+        className="absolute inset-0 origin-top-left will-change-transform"
+        style={{ transform: cameraTransform(camera) }}
       >
-        {agents.map((p) => (
-          <Character
-            key={p.id}
-            skin={p.skin}
-            name={p.id === "me" ? "Me" : p.id}
-            x={p.x}
-            y={p.y}
-            facing={p.facing}
-            action={p.moving ? "walk" : p.bubble !== undefined && p.bubble !== "" ? "wave" : "idle"}
-            selected={p.id === "me"}
-            bubble={p.bubble}
-          />
-        ))}
+        {/* Scene layer: sky, floor, wall and every decoration are separate layers */}
+        <PlazaScene />
+        {/* Characters layer: tap the floor to walk */}
+        <div
+          id="characters-layer"
+          className="absolute inset-0"
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            const x = ((e.clientX - r.left) / r.width) * 100,
+              y = ((e.clientY - r.top) / r.height) * 100;
+            if (y > 25) {
+              walkTo(x, y);
+            }
+          }}
+        >
+          {agents.map((p) => (
+            <Character
+              key={p.id}
+              skin={p.skin}
+              name={p.id === "me" ? "Me" : p.id}
+              x={p.x}
+              y={p.y}
+              facing={p.facing}
+              action={p.moving ? "walk" : p.bubble !== undefined && p.bubble !== "" ? "wave" : "idle"}
+              selected={p.id === "me"}
+              bubble={p.bubble}
+            />
+          ))}
+        </div>
       </div>
       <div id="ui-layer" className="pointer-events-none absolute inset-0">
         <h1 className="elissa-title absolute left-1/2 top-[1.5%] -translate-x-1/2 text-center">
