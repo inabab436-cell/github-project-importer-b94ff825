@@ -3,14 +3,16 @@
 // Everything is measured in stage units: the centre bay is 0..100 on both axes, the side bays
 // widen it on x and the upper sky extends it above y = 0.
 import { SKY_EXTRA } from "./sceneLayers";
+import type { Orientation } from "./sceneLayers";
+import { floorTop } from "./wallLine";
 
 /** The point of the world the camera looks at, in stage units. */
 export type Camera = { x: number; y: number };
 
 export const WORLD = { minX: -100, maxX: 200, minY: -SKY_EXTRA, maxY: 100 };
 
-/** Characters stay on the floor: below the wall line and a little inside the side edges. */
-const WALK = { minX: WORLD.minX + 4, maxX: WORLD.maxX - 4, minY: 25, maxY: 100 };
+/** Characters stay a little inside the side edges; the wall line (wallLine.ts) bounds them above. */
+const WALK = { minX: WORLD.minX + 4, maxX: WORLD.maxX - 4, maxY: 100 };
 /** Aim a little above the feet so the whole body sits near the middle of the screen. */
 const BODY_LIFT = 8;
 /** Higher is snappier; the camera eases towards its goal instead of jumping. */
@@ -19,9 +21,10 @@ const EASE = 3.5;
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
 
-// Nearest walkable point to a tapped point.
-export function walkTarget(x: number, y: number): Camera {
-  return { x: clamp(x, WALK.minX, WALK.maxX), y: clamp(y, WALK.minY, WALK.maxY) };
+// Nearest walkable point to a tapped point: on the floor, never on or above the wall.
+export function walkTarget(x: number, y: number, orientation: Orientation): Camera {
+  const wx = clamp(x, WALK.minX, WALK.maxX);
+  return { x: wx, y: clamp(y, floorTop(wx, orientation), WALK.maxY) };
 }
 
 // Where the camera wants to look for a character standing at (fx, fy).

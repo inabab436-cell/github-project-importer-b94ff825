@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Skin } from "./Character";
 import { cameraGoal, followCamera, walkTarget } from "./camera";
 import type { Camera } from "./camera";
+import type { Orientation } from "./sceneLayers";
+import { currentOrientation, floorTop } from "./wallLine";
 
 export type Agent = {
   id: string;
@@ -30,9 +32,12 @@ const NEAR = 14;
 const findMe = (crowd: Array<Agent>): Agent | undefined => crowd.find((p) => p.id === "me");
 
 // Moves one character towards its target and updates its walking state and facing.
-function step(p: Agent, dt: number): void {
+// The wall line is enforced on every step, so a path that would cut across the curved wall
+// slides along its base instead.
+export function step(p: Agent, dt: number, orientation: Orientation): void {
   const startX = p.x;
   const startY = p.y;
+  p.ty = Math.max(p.ty, floorTop(p.tx, orientation));
   const dx = p.tx - p.x;
   const dy = p.ty - p.y;
   const d = Math.hypot(dx, dy);
@@ -41,6 +46,7 @@ function step(p: Agent, dt: number): void {
     p.x += (dx / d) * m;
     p.y += (dy / d) * m;
   }
+  p.y = Math.max(p.y, floorTop(p.x, orientation));
   p.moving = Math.hypot(p.x - startX, p.y - startY) > 0.02;
   if (p.moving && Math.abs(p.x - startX) > 0.01) {
     p.facing = p.x < startX ? "left" : "right";
@@ -79,8 +85,9 @@ export function useCrowd(initial: Array<Agent>): Crowd {
       const dt = Math.min(0.05, (t - last) / 1000);
       last = t;
       const crowd = ref.current;
+      const orientation = currentOrientation();
       for (const p of crowd) {
-        step(p, dt);
+        step(p, dt, orientation);
       }
       const me = findMe(crowd);
       for (const p of crowd) {
@@ -101,7 +108,7 @@ export function useCrowd(initial: Array<Agent>): Crowd {
   const walkTo = (x: number, y: number): void => {
     const me = findMe(ref.current);
     if (me !== undefined) {
-      const target = walkTarget(x, y);
+      const target = walkTarget(x, y, currentOrientation());
       me.tx = target.x;
       me.ty = target.y;
     }

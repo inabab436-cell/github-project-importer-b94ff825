@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { WORLD, cameraTransform, followCamera, walkTarget } from "@/components/plaza/camera";
+import { step } from "@/components/plaza/useCrowd";
+import type { Agent } from "@/components/plaza/useCrowd";
+import { floorTop } from "@/components/plaza/wallLine";
 
 describe("plaza camera", () => {
   it("shows the plaza at its normal size, never zoomed", () => {
@@ -12,12 +15,45 @@ describe("plaza camera", () => {
   });
 
   it("keeps a character inside the plaza and off the wall when tapping outside", () => {
-    const farLeft = walkTarget(-500, 60);
+    const farLeft = walkTarget(-500, 80, "portrait");
     expect(farLeft.x).toBeGreaterThan(WORLD.minX);
-    const farRight = walkTarget(900, 60);
+    const farRight = walkTarget(900, 80, "portrait");
     expect(farRight.x).toBeLessThan(WORLD.maxX);
-    expect(walkTarget(150, 60)).toEqual({ x: 150, y: 60 });
-    expect(walkTarget(50, 400).y).toBe(100);
+    expect(walkTarget(150, 80, "portrait")).toEqual({ x: 150, y: 80 });
+    expect(walkTarget(50, 400, "portrait").y).toBe(100);
+  });
+
+  it("never lets a tap on the wall send a character above the wall base", () => {
+    // Wall base measured on the artwork: bay middle and bay sides, in stage units.
+    expect(walkTarget(50, 10, "portrait").y).toBeGreaterThan(25.9);
+    expect(walkTarget(0, 10, "portrait").y).toBeGreaterThan(31);
+    expect(walkTarget(100, 10, "portrait").y).toBeGreaterThan(31);
+    expect(walkTarget(190, 10, "portrait").y).toBeGreaterThan(29.5);
+    expect(walkTarget(-90, 10, "portrait").y).toBeGreaterThan(29.5);
+    expect(walkTarget(50, 30, "landscape").y).toBeGreaterThan(53.3);
+    expect(walkTarget(100, 30, "landscape").y).toBeGreaterThan(66.7);
+    expect(walkTarget(-100 + 15, 30, "landscape").y).toBeGreaterThan(62.8);
+  });
+
+  it("keeps a walking character under the wall when the straight path crosses it", () => {
+    for (const orientation of ["portrait", "landscape"] as const) {
+      const y = floorTop(50, orientation);
+      const walker: Agent = {
+        id: "me",
+        skin: "boyBlack",
+        x: 50,
+        y,
+        tx: 150,
+        ty: y,
+        facing: "right",
+        moving: false,
+      };
+      for (let i = 0; i < 2000; i += 1) {
+        step(walker, 0.016, orientation);
+        expect(walker.y).toBeGreaterThanOrEqual(floorTop(walker.x, orientation));
+      }
+      expect(walker.x).toBeCloseTo(150, 0);
+    }
   });
 
   it("eases towards the character instead of jumping", () => {
