@@ -176,16 +176,19 @@
 
 /* Elissa identity: champagne gold title over the night sky */
 :root { --elissa-gold: oklch(0.86 0.12 85); --elissa-gold-deep: oklch(0.68 0.13 70); --elissa-glow: oklch(0.9 0.1 85 / 0.55);
-  --elissa-rose: oklch(0.87 0.08 5); --elissa-rose-glow: oklch(0.8 0.12 0 / 0.6); }
+  --elissa-print: oklch(1 0 0); --elissa-print-edge: oklch(0.45 0.08 40 / 0.55); }
 @keyframes elissa-shimmer { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 .elissa-name { font-family: "Cinzel Decorative", serif; font-weight: 700; line-height: 1; white-space: nowrap;
   font-size: clamp(1.5rem, 6vmin, 3.25rem); letter-spacing: 0.06em;
   background: linear-gradient(100deg, var(--elissa-gold-deep), var(--elissa-gold), oklch(0.97 0.04 90), var(--elissa-gold), var(--elissa-gold-deep));
   background-size: 220% 100%; background-clip: text; color: transparent;
   filter: drop-shadow(0 2px 6px oklch(0.15 0.05 300 / 0.8)) drop-shadow(0 0 12px var(--elissa-glow)); animation: elissa-shimmer 6s ease-in-out infinite; }
-.elissa-album { font-family: "Parisienne", cursive; line-height: 1; white-space: nowrap;
-  font-size: clamp(1.4rem, 5.5vmin, 3rem); color: var(--elissa-rose);
-  text-shadow: 0 2px 6px oklch(0.15 0.05 300 / 0.8), 0 0 10px var(--elissa-rose-glow); }
+/* Album name on the floor: white outline-only (hollow) letters, flat and straight like a print on the marble.
+   scaleX(-1) undoes the mirroring of the side bay it sits in. */
+.plaza-floor-label { aspect-ratio: 4 / 1; overflow: visible; transform: translateY(-50%) scaleX(-1);
+  filter: drop-shadow(0 1px 1px var(--elissa-print-edge)); opacity: 0.92; }
+.plaza-floor-label text { font-family: "Cinzel", serif; font-weight: 700; font-size: 104px;
+  fill: none; stroke: var(--elissa-print); stroke-width: 3; stroke-linejoin: round; }
 @media (prefers-reduced-motion: reduce) { .elissa-name { animation: none; } }
 
 /* Layered plaza world. The stage (centre bay) is as big as it needs to be to cover the screen, like object-cover,

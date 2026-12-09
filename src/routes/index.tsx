@@ -100,9 +100,8 @@ function Index() {
         </div>
       </div>
       <div id="ui-layer" className="pointer-events-none absolute inset-0">
-        {/* Name and album are two separate HUD labels, one per top corner */}
+        {/* The album name is not here: it is written on the floor of the side bays (PlazaScene) */}
         <h1 className="elissa-name absolute left-[4%] top-[2.5%]">Elissa</h1>
-        <p className="elissa-album absolute right-[4%] top-[2.5%]">Album 14</p>
       </div>
     </main>
   );
