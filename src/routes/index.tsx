@@ -100,10 +100,9 @@ function Index() {
         </div>
       </div>
       <div id="ui-layer" className="pointer-events-none absolute inset-0">
-        <h1 className="elissa-title absolute left-1/2 top-[1.5%] -translate-x-1/2 text-center">
-          <span className="elissa-name block">Elissa</span>
-          <span className="elissa-album block">Album 14</span>
-        </h1>
+        {/* Name and album are two separate HUD labels, one per top corner */}
+        <h1 className="elissa-name absolute left-[4%] top-[2.5%]">Elissa</h1>
+        <p className="elissa-album absolute right-[4%] top-[2.5%]">Album 14</p>
       </div>
     </main>
   );
