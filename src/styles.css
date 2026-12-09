@@ -177,14 +177,16 @@
 /* Elissa identity: champagne gold title over the night sky */
 :root { --elissa-gold: oklch(0.86 0.12 85); --elissa-gold-deep: oklch(0.68 0.13 70); --elissa-glow: oklch(0.9 0.1 85 / 0.55);
   --elissa-rose: oklch(0.87 0.08 5); --elissa-rose-glow: oklch(0.8 0.12 0 / 0.6); }
+@keyframes elissa-shimmer { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 .elissa-name { font-family: "Cinzel Decorative", serif; font-weight: 700; line-height: 1; white-space: nowrap;
   font-size: clamp(1.5rem, 6vmin, 3.25rem); letter-spacing: 0.06em;
-  color: oklch(0.12 0.01 300);
-  /* black name: a pale gold halo keeps it readable over the night sky */
-  text-shadow: 0 0 2px oklch(0.97 0.04 90), 0 0 6px oklch(0.97 0.04 90 / 0.9), 0 0 14px var(--elissa-glow), 0 0 26px var(--elissa-glow); }
+  background: linear-gradient(100deg, var(--elissa-gold-deep), var(--elissa-gold), oklch(0.97 0.04 90), var(--elissa-gold), var(--elissa-gold-deep));
+  background-size: 220% 100%; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 6px oklch(0.15 0.05 300 / 0.8)) drop-shadow(0 0 12px var(--elissa-glow)); animation: elissa-shimmer 6s ease-in-out infinite; }
 .elissa-album { font-family: "Parisienne", cursive; line-height: 1; white-space: nowrap;
   font-size: clamp(1.4rem, 5.5vmin, 3rem); color: var(--elissa-rose);
   text-shadow: 0 2px 6px oklch(0.15 0.05 300 / 0.8), 0 0 10px var(--elissa-rose-glow); }
+@media (prefers-reduced-motion: reduce) { .elissa-name { animation: none; } }
 
 /* Layered plaza world. The stage (centre bay) is as big as it needs to be to cover the screen, like object-cover,
    so nothing is zoomed; the world around it (side bays, upper sky) is bigger than the screen and #camera slides it.
