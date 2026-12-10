@@ -97,7 +97,7 @@ function Index() {
       </div>
       <div id="ui-layer" className="pointer-events-none absolute inset-0">
         <h1 className="elissa-name absolute left-[4%] top-[2.5%]">Elissa</h1>
-        {/* Zoom buttons: the same zoom as a pinch or the mouse wheel, around the middle of the screen */}
+        {/* Zoom-out button: the same zoom as a pinch or the mouse wheel, around the middle of the screen */}
         <div
           className="plaza-zoom pointer-events-auto absolute bottom-[3%] right-[4%]"
           onPointerDown={(e) => {
@@ -107,15 +107,6 @@ function Index() {
             e.stopPropagation();
           }}
         >
-          <button
-            type="button"
-            aria-label="Zoom in"
-            onClick={() => {
-              gestures.zoomStep(ZOOM_STEP);
-            }}
-          >
-            +
-          </button>
           <button
             type="button"
             aria-label="Zoom out"
