@@ -57,11 +57,10 @@ export function step(p: Agent, dt: number, orientation: Orientation): void {
   }
 }
 
-// Auto look-at: an idle character turns to the nearest neighbour within range ("me" wins).
+// Auto look-at: every character, walking or standing, turns to the nearest neighbour within
+// range ("me" wins), so two characters passing each other look at one another. Out of range a
+// walker keeps facing where it walks (set in step) and a standing one keeps its last look.
 function lookAt(p: Agent, crowd: Array<Agent>, me: Agent | undefined): void {
-  if (p.moving) {
-    return;
-  }
   const others = crowd.filter((o) => o !== p && Math.hypot(o.x - p.x, (o.y - p.y) * Y_W) < NEAR);
   const nearest = others.toSorted(
     (u, v) => Math.hypot(u.x - p.x, u.y - p.y) - Math.hypot(v.x - p.x, v.y - p.y),
@@ -69,6 +68,13 @@ function lookAt(p: Agent, crowd: Array<Agent>, me: Agent | undefined): void {
   const pref = me !== undefined && others.includes(me) ? me : nearest;
   if (pref !== undefined && Math.abs(pref.x - p.x) > 0.5) {
     p.facing = pref.x < p.x ? "left" : "right";
+  }
+}
+
+export function lookAtEachOther(crowd: Array<Agent>): void {
+  const me = findMe(crowd);
+  for (const p of crowd) {
+    lookAt(p, crowd, me);
   }
 }
 
@@ -94,10 +100,8 @@ export function useCrowd(initial: Array<Agent>): Crowd {
       for (const p of crowd) {
         step(p, dt, orientation);
       }
+      lookAtEachOther(crowd);
       const me = findMe(crowd);
-      for (const p of crowd) {
-        lookAt(p, crowd, me);
-      }
       setAgents(crowd.map((p) => structuredClone(p)));
       if (me !== undefined && followRef.current) {
         camRef.current = followCamera(camRef.current, cameraGoal(me.x, me.y), dt);
