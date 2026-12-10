@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { SCENES } from "./sceneLayers";
 import type { Orientation, SceneLayer } from "./sceneLayers";
-import { FLOOR_LABEL, FLOOR_LABEL_TEXT } from "./floorLabel";
+import { FLOOR_LINES, floorLinePath } from "./floorLines";
 
 function Layers({ layers }: { layers: Array<SceneLayer> }): ReactElement {
   return (
@@ -25,20 +25,29 @@ function Layers({ layers }: { layers: Array<SceneLayer> }): ReactElement {
   );
 }
 
-// Hollow (outline-only) lettering printed flat on the floor; the side bays are mirrored, so the CSS flips it back.
-function FloorLabel({ orientation }: { orientation: Orientation }): ReactElement {
-  const box = FLOOR_LABEL[orientation];
+// Gold lines joining the two drawn sets of floor lines; sized and placed exactly like the floor layer.
+function FloorLines({ orientation, floor }: { orientation: Orientation; floor: SceneLayer }): ReactElement {
+  const set = FLOOR_LINES[orientation];
+  const edge = set.thickness / 2 - 0.75;
   return (
     <svg
-      data-layer="album-label"
-      className="plaza-layer plaza-floor-label"
-      viewBox="0 0 600 150"
+      data-layer="floor-lines"
+      className="plaza-layer plaza-floor-lines"
+      viewBox={`0 0 ${set.width} ${set.height}`}
+      preserveAspectRatio="none"
       aria-hidden="true"
-      style={{ left: `${box.x - box.w / 2}%`, top: `${box.y}%`, width: `${box.w}%` }}
+      style={{ left: `${floor.x}%`, top: `${floor.y}%`, width: `${floor.w}%`, height: `${floor.h}%` }}
     >
-      <text x="300" y="118" textAnchor="middle" textLength="580" lengthAdjust="spacingAndGlyphs">
-        {FLOOR_LABEL_TEXT}
-      </text>
+      {set.lines.map((line) => {
+        const d = floorLinePath(line, set);
+        return (
+          <g key={line.y0}>
+            <path d={d} className="plaza-floor-line" strokeWidth={set.thickness} />
+            <path d={d} className="plaza-floor-line-light" transform={`translate(0 ${-edge})`} />
+            <path d={d} className="plaza-floor-line-shade" transform={`translate(0 ${edge})`} />
+          </g>
+        );
+      })}
     </svg>
   );
 }
@@ -48,16 +57,18 @@ function FloorLabel({ orientation }: { orientation: Orientation }): ReactElement
 function Stage({ orientation }: { orientation: Orientation }): ReactElement {
   const scene = SCENES[orientation];
   const wings = scene.layers.filter((l) => l.wings === true);
+  const floor = scene.layers.find((l) => l.id === "floor");
+  const lines = floor === undefined ? null : <FloorLines orientation={orientation} floor={floor} />;
   const show = orientation === "portrait" ? "hidden portrait:block" : "block portrait:hidden";
   return (
     <div className={`plaza-stage ${show}`} data-orientation={orientation}>
       <div className="plaza-bay plaza-bay-left" data-bay="left">
         <Layers layers={wings} />
-        <FloorLabel orientation={orientation} />
+        {lines}
       </div>
       <div className="plaza-bay plaza-bay-right" data-bay="right">
         <Layers layers={wings} />
-        <FloorLabel orientation={orientation} />
+        {lines}
       </div>
       <div className="plaza-bay" data-bay="centre">
         <Layers layers={scene.layers} />
