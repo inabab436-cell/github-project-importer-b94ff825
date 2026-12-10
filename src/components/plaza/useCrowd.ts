@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Skin } from "./Character";
-import { cameraGoal, followCamera, walkTarget } from "./camera";
-import type { Camera } from "./camera";
+import { cameraGoal, followCamera, panCamera, walkTarget } from "./camera";
+import type { Camera, View } from "./camera";
 import type { Orientation } from "./sceneLayers";
 import { currentOrientation, floorTop } from "./wallLine";
 
@@ -19,14 +19,16 @@ export type Agent = {
 
 export type Crowd = {
   agents: Array<Agent>;
-  /** Follows "me": eases after the character while it walks. */
+  /** Follows "me" while it walks, until the user drags the plaza by hand. */
   camera: Camera;
   walkTo: (x: number, y: number) => void;
+  /** Hand drag: slides the camera by (dx, dy) stage units and stops following until the next walk. */
+  panBy: (dx: number, dy: number, view: View) => void;
 };
 
 /** Y is weighted more for distance checks (depth is compressed). */
 const Y_W = 1.8;
-const SPEED = 18;
+export const SPEED = 24;
 const NEAR = 14;
 
 const findMe = (crowd: Array<Agent>): Agent | undefined => crowd.find((p) => p.id === "me");
@@ -72,6 +74,7 @@ export function useCrowd(initial: Array<Agent>): Crowd {
   const ref = useRef(initial.map((a) => structuredClone(a)));
   const [agents, setAgents] = useState(ref.current);
   const camRef = useRef<Camera>({ x: 0, y: 0 });
+  const followRef = useRef(true);
   const [camera, setCamera] = useState<Camera>(() => {
     const me = findMe(ref.current);
     const start = me === undefined ? cameraGoal(50, 50) : cameraGoal(me.x, me.y);
@@ -94,7 +97,7 @@ export function useCrowd(initial: Array<Agent>): Crowd {
         lookAt(p, crowd, me);
       }
       setAgents(crowd.map((p) => structuredClone(p)));
-      if (me !== undefined) {
+      if (me !== undefined && followRef.current) {
         camRef.current = followCamera(camRef.current, cameraGoal(me.x, me.y), dt);
         setCamera(camRef.current);
       }
@@ -111,7 +114,13 @@ export function useCrowd(initial: Array<Agent>): Crowd {
       const target = walkTarget(x, y, currentOrientation());
       me.tx = target.x;
       me.ty = target.y;
+      followRef.current = true;
     }
   };
-  return { agents, camera, walkTo };
+  const panBy = (dx: number, dy: number, view: View): void => {
+    followRef.current = false;
+    camRef.current = panCamera(camRef.current, dx, dy, view);
+    setCamera(camRef.current);
+  };
+  return { agents, camera, walkTo, panBy };
 }

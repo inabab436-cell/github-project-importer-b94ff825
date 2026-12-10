@@ -166,10 +166,10 @@
 @keyframes plaza-ring { 0%,100% { opacity: 0.6; } 50% { opacity: 1; } }
 .plaza-idle { animation: plaza-sway 4s ease-in-out infinite; }
 .plaza-idle .plaza-torso { animation: plaza-breathe 3s ease-in-out infinite; animation-delay: inherit; }
-.plaza-walk { animation: plaza-bob 0.6s linear infinite; }
-.plaza-walk .plaza-torso { animation: plaza-torso-walk 0.6s ease-in-out infinite; }
-.plaza-walk .plaza-leg-l { animation: plaza-step-l 0.6s ease-in-out infinite; }
-.plaza-walk .plaza-leg-r { animation: plaza-step-r 0.6s ease-in-out infinite; }
+.plaza-walk { animation: plaza-bob 0.5s linear infinite; }
+.plaza-walk .plaza-torso { animation: plaza-torso-walk 0.5s ease-in-out infinite; }
+.plaza-walk .plaza-leg-l { animation: plaza-step-l 0.5s ease-in-out infinite; }
+.plaza-walk .plaza-leg-r { animation: plaza-step-r 0.5s ease-in-out infinite; }
 .plaza-wave .plaza-torso { animation: plaza-wave 0.9s ease-in-out infinite; }
 .plaza-ring { border: 3px solid var(--plaza-glow); box-shadow: 0 0 12px var(--plaza-glow); animation: plaza-ring 1.5s ease-in-out infinite; }
 :root { --plaza-glow: oklch(0.72 0.17 255); }

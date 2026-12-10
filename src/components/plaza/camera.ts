@@ -38,6 +38,23 @@ export function followCamera(cam: Camera, goal: Camera, dt: number): Camera {
   return { x: cam.x + (goal.x - cam.x) * k, y: cam.y + (goal.y - cam.y) * k };
 }
 
+/** The part of the world the screen shows, in stage units. */
+export type View = { w: number; h: number };
+
+// Hand drag: moves the focus against the drag (dx, dy in stage units), so the world follows the
+// finger. The focus is first pulled inside the range the screen can really show, so a drag
+// never has a dead zone at the world's edges.
+export function panCamera(cam: Camera, dx: number, dy: number, view: View): Camera {
+  const minX = WORLD.minX + view.w / 2;
+  const maxX = WORLD.maxX - view.w / 2;
+  const minY = WORLD.minY + view.h / 2;
+  const maxY = WORLD.maxY - view.h / 2;
+  return {
+    x: clamp(clamp(cam.x, minX, maxX) - dx, minX, maxX),
+    y: clamp(clamp(cam.y, minY, maxY) - dy, minY, maxY),
+  };
+}
+
 // Slides the world so the focus is mid-screen; the clamps stop at the world's edges.
 // --plaza-sw / --plaza-sh are the stage size on screen (src/styles.css).
 export function cameraTransform(cam: Camera): string {

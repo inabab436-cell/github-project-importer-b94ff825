@@ -56,13 +56,56 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
+/** Pixels a press must move before it counts as a drag rather than a tap. */
+const DRAG_START = 6;
+
 function Index() {
-  const { agents, camera, walkTo } = useCrowd(START);
+  const { agents, camera, walkTo, panBy } = useCrowd(START);
   const stageRef = useRef<HTMLDivElement>(null);
+  // Hand drag: a press that moves more than a few pixels slides the plaza instead of walking.
+  const dragRef = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  const draggedRef = useRef(false);
+  const endDrag = (): void => {
+    draggedRef.current = dragRef.current?.moved === true;
+    dragRef.current = null;
+  };
   return (
     <main
-      className="plaza-root relative h-dvh w-full overflow-hidden bg-background"
+      className="plaza-root relative h-dvh w-full touch-none overflow-hidden bg-background"
+      onPointerDown={(e) => {
+        draggedRef.current = false;
+        dragRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+      }}
+      onPointerMove={(e) => {
+        const drag = dragRef.current;
+        const stage = stageRef.current;
+        if (drag === null || drag.id !== e.pointerId || stage === null) {
+          return;
+        }
+        const dx = e.clientX - drag.x,
+          dy = e.clientY - drag.y;
+        if (!drag.moved && Math.hypot(dx, dy) < DRAG_START) {
+          return;
+        }
+        if (!drag.moved) {
+          drag.moved = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }
+        const r = stage.getBoundingClientRect();
+        panBy((dx / r.width) * 100, (dy / r.height) * 100, {
+          w: (e.currentTarget.clientWidth / r.width) * 100,
+          h: (e.currentTarget.clientHeight / r.height) * 100,
+        });
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+      }}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
       onClick={(e) => {
+        if (draggedRef.current) {
+          draggedRef.current = false;
+          return;
+        }
         // Tap anywhere on the floor to walk; the point is measured against the stage (centre bay).
         const stage = stageRef.current;
         if (stage === null) {
@@ -76,7 +119,7 @@ function Index() {
         }
       }}
     >
-      {/* Camera: the whole world (scene + characters) slides to follow "me"; the HUD stays put */}
+      {/* Camera: the whole world (scene + characters) slides to follow "me" or the dragging hand; the HUD stays put */}
       <div id="camera" className="plaza-world" style={{ transform: cameraTransform(camera) }}>
         {/* Scene layer: sky, floor, wall and every decoration are separate layers */}
         <PlazaScene />
@@ -100,7 +143,6 @@ function Index() {
         </div>
       </div>
       <div id="ui-layer" className="pointer-events-none absolute inset-0">
-        {/* The album name is not here: it is written on the floor of the side bays (PlazaScene) */}
         <h1 className="elissa-name absolute left-[4%] top-[2.5%]">Elissa</h1>
       </div>
     </main>

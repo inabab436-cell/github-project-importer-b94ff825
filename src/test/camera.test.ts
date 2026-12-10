@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WORLD, cameraTransform, followCamera, walkTarget } from "@/components/plaza/camera";
+import { WORLD, cameraTransform, followCamera, panCamera, walkTarget } from "@/components/plaza/camera";
 import { step } from "@/components/plaza/useCrowd";
 import type { Agent } from "@/components/plaza/useCrowd";
 import { floorTop } from "@/components/plaza/wallLine";
@@ -54,6 +54,19 @@ describe("plaza camera", () => {
       }
       expect(walker.x).toBeCloseTo(150, 0);
     }
+  });
+
+  it("slides the plaza with a hand drag and stops at the world's edges", () => {
+    const view = { w: 100, h: 60 };
+    // Dragging the finger right and down brings the left and upper part of the world into view.
+    expect(panCamera({ x: 50, y: 50 }, 10, 5, view)).toEqual({ x: 40, y: 45 });
+    expect(panCamera({ x: 50, y: 50 }, 900, 900, view)).toEqual({
+      x: WORLD.minX + 50,
+      y: WORLD.minY + 30,
+    });
+    expect(panCamera({ x: 50, y: 50 }, -900, -900, view)).toEqual({ x: WORLD.maxX - 50, y: 70 });
+    // A focus parked past the visible range (character at the edge) responds to the drag at once.
+    expect(panCamera({ x: 196, y: 50 }, 10, 0, view).x).toBe(140);
   });
 
   it("eases towards the character instead of jumping", () => {
