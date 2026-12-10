@@ -12,7 +12,7 @@ export type Point = { x: number; y: number };
 export type Camera = Point & { zoom: number };
 
 /** Closest the user can zoom in; how far out depends on the screen (minZoom). */
-export const MAX_ZOOM = 2.5;
+export const MAX_ZOOM = 4;
 
 export const WORLD = { minX: -100, maxX: 200, minY: -SKY_EXTRA, maxY: 100 };
 
@@ -43,50 +43,77 @@ export function followCamera(cam: Camera, goal: Point, dt: number): Camera {
   return { x: cam.x + (goal.x - cam.x) * k, y: cam.y + (goal.y - cam.y) * k, zoom: cam.zoom };
 }
 
-/** The part of the world the screen shows at the current zoom, in stage units. */
+/** The screen's size in stage units at normal size (zoom 1): its pixels over the stage's layout size. */
 export type View = { w: number; h: number };
 
-// Hand drag: moves the focus against the drag (dx, dy in stage units), so the world follows the
-// finger. The focus is first pulled inside the range the screen can really show, so a drag
-// never has a dead zone at the world's edges.
-export function panCamera(cam: Camera, dx: number, dy: number, view: View): Camera {
-  const seen = visibleFocus(cam, view);
-  return { ...visibleFocus({ x: seen.x - dx, y: seen.y - dy }, view), zoom: cam.zoom };
+// The part of the world the screen shows at the camera's zoom.
+const shown = (cam: Camera, view: View): View => ({ w: view.w / cam.zoom, h: view.h / cam.zoom });
+
+// One axis of the focus: kept where the screen shows only world, or on the world's middle when
+// the screen shows more than the whole world on that axis.
+function focusOnAxis(value: number, min: number, max: number, seen: number): number {
+  if (seen >= max - min) {
+    return (min + max) / 2;
+  }
+  return clamp(value, min + seen / 2, max - seen / 2);
 }
 
 // The focus pulled inside the range the screen can really show.
-function visibleFocus(focus: Point, view: View): Point {
+function visibleFocus(cam: Camera, view: View): Point {
+  const seen = shown(cam, view);
   return {
-    x: clamp(focus.x, WORLD.minX + view.w / 2, WORLD.maxX - view.w / 2),
-    y: clamp(focus.y, WORLD.minY + view.h / 2, WORLD.maxY - view.h / 2),
+    x: focusOnAxis(cam.x, WORLD.minX, WORLD.maxX, seen.w),
+    y: focusOnAxis(cam.y, WORLD.minY, WORLD.maxY, seen.h),
   };
 }
 
-// Furthest zoom out: the whole screen still shows the world, never anything past its edges.
-export function minZoom(cam: Camera, view: View): number {
-  return Math.max(
-    (view.w * cam.zoom) / (WORLD.maxX - WORLD.minX),
-    (view.h * cam.zoom) / (WORLD.maxY - WORLD.minY),
-  );
+// Hand drag: moves the focus against the drag, so the world follows the finger. (dx, dy) is the
+// drag on screen in View units. The focus is first pulled inside the range the screen can really
+// show, so a drag never has a dead zone at the world's edges.
+// Gestures are computed from the camera itself, never from the stage's box on screen: several
+// pointer events arrive between two renders, and that box still shows the previous camera.
+export function panCamera(cam: Camera, dx: number, dy: number, view: View): Camera {
+  const seen = visibleFocus(cam, view);
+  const moved = { x: seen.x - dx / cam.zoom, y: seen.y - dy / cam.zoom, zoom: cam.zoom };
+  return { ...visibleFocus(moved, view), zoom: cam.zoom };
+}
+
+// Furthest zoom out: the whole world fits on the screen (the backdrop of .plaza-root fills the
+// rest), so the user can pinch freely from the full plaza down to a close-up.
+export function minZoom(view: View): number {
+  return Math.min(view.w / (WORLD.maxX - WORLD.minX), view.h / (WORLD.maxY - WORLD.minY));
 }
 
 // User zoom (pinch, wheel, buttons): multiplies the zoom by `factor` within its limits and keeps
-// the world point `anchor` (under the fingers or the cursor) at the same place on screen.
-export function zoomCamera(cam: Camera, factor: number, anchor: Point, view: View): Camera {
-  const zoom = clamp(cam.zoom * factor, minZoom(cam, view), MAX_ZOOM);
-  const k = zoom / cam.zoom;
+// the world point under `at` at the same place on screen. `at` is the fingers' or the cursor's
+// offset from the middle of the screen, in View units.
+export function zoomCamera(cam: Camera, factor: number, at: Point, view: View): Camera {
+  const zoom = clamp(cam.zoom * factor, minZoom(view), MAX_ZOOM);
   const seen = visibleFocus(cam, view);
-  const focus = { x: anchor.x + (seen.x - anchor.x) / k, y: anchor.y + (seen.y - anchor.y) / k };
-  return { ...visibleFocus(focus, { w: view.w / k, h: view.h / k }), zoom };
+  const moved = {
+    x: seen.x + at.x / cam.zoom - at.x / zoom,
+    y: seen.y + at.y / cam.zoom - at.y / zoom,
+    zoom,
+  };
+  return { ...visibleFocus(moved, view), zoom };
+}
+
+// One axis of the camera's slide: the focus mid-screen, stopped at the world's edges, or the
+// world centred when it is smaller than the screen on that axis (lo > hi, focus on its middle).
+function slide(screen: string, size: string, focus: number, min: number, max: number): string {
+  const lo = `calc(${screen} - ${max / 100} * ${size})`;
+  const hi = `calc(${-min / 100} * ${size})`;
+  return `clamp(min(${lo}, ${hi}), calc(${screen} / 2 - ${focus / 100} * ${size}), max(${lo}, ${hi}))`;
 }
 
 // Slides the world so the focus is mid-screen and scales it by the user's zoom about its top-left
-// corner (transform-origin 0 0 in src/styles.css); the clamps stop at the world's edges.
+// corner (transform-origin 0 0 in src/styles.css); the clamps stop at the world's edges, and
+// centre the world on an axis where it is smaller than the screen (lo > hi, focus on its middle).
 // --plaza-sw / --plaza-sh are the stage size on screen (src/styles.css).
 export function cameraTransform(cam: Camera): string {
   const sw = `calc(var(--plaza-sw) * ${cam.zoom})`;
   const sh = `calc(var(--plaza-sh) * ${cam.zoom})`;
-  const tx = `clamp(calc(100cqw - ${WORLD.maxX / 100} * ${sw}), calc(50cqw - ${cam.x / 100} * ${sw}), calc(${-WORLD.minX / 100} * ${sw}))`;
-  const ty = `clamp(calc(100cqh - ${WORLD.maxY / 100} * ${sh}), calc(50cqh - ${cam.y / 100} * ${sh}), calc(${-WORLD.minY / 100} * ${sh}))`;
+  const tx = slide("100cqw", sw, cam.x, WORLD.minX, WORLD.maxX);
+  const ty = slide("100cqh", sh, cam.y, WORLD.minY, WORLD.maxY);
   return `translate(${tx}, ${ty}) scale(${cam.zoom})`;
 }

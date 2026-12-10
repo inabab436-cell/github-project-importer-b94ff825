@@ -1,6 +1,7 @@
 // Hand gestures on the plaza: tap to walk, drag to slide the camera, pinch / mouse wheel /
-// buttons to zoom. All points are converted to stage units against the stage's on-screen box,
-// which already includes the camera's slide and zoom.
+// buttons to zoom. Drags and zooms are measured on the screen, in View units (stage units at
+// normal size), and the camera turns them into world moves itself: the stage's on-screen box
+// lags behind the camera between two renders. Only a tap is read against that box.
 import { useEffect, useRef } from "react";
 import type { MouseEvent, PointerEvent, RefObject } from "react";
 import type { Point, View } from "./camera";
@@ -15,7 +16,8 @@ export const ZOOM_STEP = 1.3;
 /** Taps above this height (stage units) are sky, not floor. */
 const TAP_MIN_Y = 25;
 
-type Frame = { rect: DOMRect; view: View };
+/** The plaza root on screen, the stage's layout size (unzoomed) and the screen in View units. */
+type Frame = { box: DOMRect; sw: number; sh: number; view: View };
 
 export type PlazaGestures = {
   rootRef: RefObject<HTMLElement | null>;
@@ -30,6 +32,12 @@ export type PlazaGestures = {
 const toWorld = (x: number, y: number, rect: DOMRect): Point => ({
   x: ((x - rect.left) / rect.width) * 100,
   y: ((y - rect.top) / rect.height) * 100,
+});
+
+// A point of the screen as its offset from the middle of the screen, in View units.
+const fromCentre = (x: number, y: number, frame: Frame): Point => ({
+  x: ((x - frame.box.left - frame.box.width / 2) / frame.sw) * 100,
+  y: ((y - frame.box.top - frame.box.height / 2) / frame.sh) * 100,
 });
 
 // The first two fingers on the screen: their middle point and how far apart they are.
@@ -59,25 +67,23 @@ export function usePlazaGestures(
   const measure = (): Frame | null => {
     const root = rootRef.current;
     const stage = stageRef.current;
-    if (root === null || stage === null) {
+    if (root === null || stage === null || stage.offsetWidth === 0 || stage.offsetHeight === 0) {
       return null;
     }
-    const rect = stage.getBoundingClientRect();
+    const sw = stage.offsetWidth;
+    const sh = stage.offsetHeight;
     return {
-      rect,
-      view: {
-        w: (root.clientWidth / rect.width) * 100,
-        h: (root.clientHeight / rect.height) * 100,
-      },
+      box: root.getBoundingClientRect(),
+      sw,
+      sh,
+      view: { w: (root.clientWidth / sw) * 100, h: (root.clientHeight / sh) * 100 },
     };
   };
+  const measureRef = useRef(measure);
+  measureRef.current = measure;
 
   const slide = (from: Point, to: Point, frame: Frame): void => {
-    panBy(
-      ((to.x - from.x) / frame.rect.width) * 100,
-      ((to.y - from.y) / frame.rect.height) * 100,
-      frame.view,
-    );
+    panBy(((to.x - from.x) / frame.sw) * 100, ((to.y - from.y) / frame.sh) * 100, frame.view);
   };
 
   // Mouse wheel and trackpad pinch (a wheel event with ctrl): zoom around the cursor.
@@ -86,23 +92,19 @@ export function usePlazaGestures(
     const root = rootRef.current;
     const onWheel = (e: WheelEvent): void => {
       e.preventDefault();
-      const stage = stageRef.current;
-      if (stage === null || root === null) {
+      const frame = measureRef.current();
+      if (frame === null) {
         return;
       }
-      const rect = stage.getBoundingClientRect();
       const lines = e.deltaMode === 1 ? 16 : 1;
       const dy = e.deltaY * (e.deltaMode === 2 ? 100 : lines);
-      zoomBy(Math.exp(-dy * WHEEL_ZOOM), toWorld(e.clientX, e.clientY, rect), {
-        w: (root.clientWidth / rect.width) * 100,
-        h: (root.clientHeight / rect.height) * 100,
-      });
+      zoomBy(Math.exp(-dy * WHEEL_ZOOM), fromCentre(e.clientX, e.clientY, frame), frame.view);
     };
     root?.addEventListener("wheel", onWheel, { passive: false });
     return (): void => {
       root?.removeEventListener("wheel", onWheel);
     };
-  }, [stageRef, zoomBy]);
+  }, [zoomBy]);
 
   const onPointerDown = (e: PointerEvent<HTMLElement>): void => {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -145,7 +147,7 @@ export function usePlazaGestures(
     if (before.spread > 0 && after.spread > 0) {
       zoomBy(
         after.spread / before.spread,
-        toWorld(before.centre.x, before.centre.y, frame.rect),
+        fromCentre(after.centre.x, after.centre.y, frame),
         frame.view,
       );
     }
@@ -165,28 +167,21 @@ export function usePlazaGestures(
       return;
     }
     // Tap anywhere on the floor to walk.
-    const frame = measure();
-    if (frame === null) {
+    const stage = stageRef.current;
+    if (stage === null) {
       return;
     }
-    const point = toWorld(e.clientX, e.clientY, frame.rect);
+    const point = toWorld(e.clientX, e.clientY, stage.getBoundingClientRect());
     if (point.y > TAP_MIN_Y) {
       walkTo(point.x, point.y);
     }
   };
 
   const zoomStep = (factor: number): void => {
-    const root = rootRef.current;
     const frame = measure();
-    if (root === null || frame === null) {
-      return;
+    if (frame !== null) {
+      zoomBy(factor, { x: 0, y: 0 }, frame.view);
     }
-    const box = root.getBoundingClientRect();
-    zoomBy(
-      factor,
-      toWorld(box.left + box.width / 2, box.top + box.height / 2, frame.rect),
-      frame.view,
-    );
   };
 
   return { rootRef, onPointerDown, onPointerMove, onPointerEnd, onClick, zoomStep };

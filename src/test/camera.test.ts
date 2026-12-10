@@ -86,35 +86,35 @@ describe("plaza camera", () => {
   it("zooms in and out around the point under the fingers", () => {
     const view = { w: 100, h: 60 };
     const cam = { x: 50, y: 50, zoom: 1 };
-    expect(zoomCamera(cam, 2, { x: 50, y: 50 }, view)).toEqual({ x: 50, y: 50, zoom: 2 });
-    // The anchor stays where it was on screen: 20 units right of the middle at zoom 1 is
-    // 10 units right of it at zoom 2.
-    expect(zoomCamera(cam, 2, { x: 70, y: 50 }, view)).toEqual({ x: 60, y: 50, zoom: 2 });
-    const back = zoomCamera(
-      zoomCamera(cam, 2, { x: 70, y: 50 }, view),
-      0.5,
-      { x: 70, y: 50 },
-      {
-        w: 50,
-        h: 30,
-      },
-    );
+    // Fingers in the middle of the screen: the focus stays put.
+    expect(zoomCamera(cam, 2, { x: 0, y: 0 }, view)).toEqual({ x: 50, y: 50, zoom: 2 });
+    // Fingers 20 units right of the middle sit on world x = 70; it stays under them, so at
+    // zoom 2 the focus is 10 world units to its left.
+    expect(zoomCamera(cam, 2, { x: 20, y: 0 }, view)).toEqual({ x: 60, y: 50, zoom: 2 });
+    const back = zoomCamera(zoomCamera(cam, 2, { x: 20, y: 0 }, view), 0.5, { x: 20, y: 0 }, view);
     expect(back).toEqual(cam);
   });
 
-  it("stops zooming in at the limit and zooming out once the screen shows the whole world height", () => {
+  it("zooms freely from a close-up out to the whole plaza on screen", () => {
     const view = { w: 100, h: 60 };
     const cam = { x: 50, y: 50, zoom: 1 };
-    expect(zoomCamera(cam, 100, { x: 50, y: 50 }, view).zoom).toBe(MAX_ZOOM);
-    const out = zoomCamera(cam, 0.001, { x: 50, y: 50 }, view);
-    const shownH = (view.h * cam.zoom) / out.zoom;
-    const shownW = (view.w * cam.zoom) / out.zoom;
-    expect(shownH).toBeCloseTo(WORLD.maxY - WORLD.minY, 6);
-    expect(shownW).toBeLessThanOrEqual(WORLD.maxX - WORLD.minX);
-    // Nothing past the world's edges comes into view.
-    expect(out.y - shownH / 2).toBeCloseTo(WORLD.minY, 6);
-    expect(out.x - shownW / 2).toBeGreaterThanOrEqual(WORLD.minX);
-    expect(out.x + shownW / 2).toBeLessThanOrEqual(WORLD.maxX);
+    expect(zoomCamera(cam, 100, { x: 0, y: 0 }, view).zoom).toBe(MAX_ZOOM);
+    const out = zoomCamera(cam, 0.001, { x: 30, y: -10 }, view);
+    const shownH = view.h / out.zoom;
+    const shownW = view.w / out.zoom;
+    // Fully zoomed out, the screen shows the whole width and the whole height of the world.
+    expect(shownW).toBeCloseTo(WORLD.maxX - WORLD.minX, 6);
+    expect(shownH).toBeGreaterThanOrEqual(WORLD.maxY - WORLD.minY);
+    // The world sits in the middle of the screen on the axis where it is smaller than it.
+    expect(out.x).toBeCloseTo((WORLD.minX + WORLD.maxX) / 2, 6);
+    expect(out.y).toBeCloseTo((WORLD.minY + WORLD.maxY) / 2, 6);
+    // Dragging cannot push a world that already fits off its centre.
+    expect(panCamera(out, 40, 40, view)).toEqual(out);
+  });
+
+  it("drags the world with the finger at any zoom", () => {
+    // Zoomed in twice, a 10-unit drag on screen moves the world by 5 of its own units.
+    expect(panCamera({ x: 50, y: 50, zoom: 2 }, 10, 0, { w: 100, h: 60 }).x).toBe(45);
   });
 
   it("eases towards the character instead of jumping", () => {

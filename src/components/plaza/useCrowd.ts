@@ -22,10 +22,10 @@ export type Crowd = {
   /** Follows "me" while it walks, until the user drags the plaza by hand. */
   camera: Camera;
   walkTo: (x: number, y: number) => void;
-  /** Hand drag: slides the camera by (dx, dy) stage units and stops following until the next walk. */
+  /** Hand drag: slides the camera by (dx, dy), in View units on screen, and stops following until the next walk. */
   panBy: (dx: number, dy: number, view: View) => void;
-  /** User zoom: scales by `factor` around the world point `anchor`; also stops following. */
-  zoomBy: (factor: number, anchor: Point, view: View) => void;
+  /** User zoom: scales by `factor` around `at`, an offset from mid-screen in View units; also stops following. */
+  zoomBy: (factor: number, at: Point, view: View) => void;
 };
 
 /** Y is weighted more for distance checks (depth is compressed). */
@@ -124,9 +124,9 @@ export function useCrowd(initial: Array<Agent>): Crowd {
     camRef.current = panCamera(camRef.current, dx, dy, view);
     setCamera(camRef.current);
   }, []);
-  const zoomBy = useCallback((factor: number, anchor: Point, view: View): void => {
+  const zoomBy = useCallback((factor: number, at: Point, view: View): void => {
     followRef.current = false;
-    camRef.current = zoomCamera(camRef.current, factor, anchor, view);
+    camRef.current = zoomCamera(camRef.current, factor, at, view);
     setCamera(camRef.current);
   }, []);
   return { agents, camera, walkTo, panBy, zoomBy };

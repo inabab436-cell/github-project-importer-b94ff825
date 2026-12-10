@@ -198,8 +198,10 @@
   --plaza-ratio: calc(2560 / 1429);
   --plaza-sw: max(100cqw, calc(100cqh * var(--plaza-ratio)));
   --plaza-sh: max(100cqh, calc(100cqw / var(--plaza-ratio)));
+  /* Backdrop seen around the world when the user zooms far out: night sky above, marble below. */
+  background: linear-gradient(rgb(16 25 61) 50%, rgb(207 173 161) 50%);
 }
-@media (orientation: portrait) { .plaza-root { --plaza-ratio: calc(1440 / 2580); } }
+@media (orientation: portrait) { .plaza-root { --plaza-ratio: calc(1440 / 2580); background: linear-gradient(rgb(14 23 62) 50%, rgb(178 146 174) 50%); } }
 .plaza-world { position: absolute; left: 0; top: 0; width: var(--plaza-sw); height: var(--plaza-sh); transform-origin: 0 0; will-change: transform; }
 /* Zoom buttons (HUD): gold on night glass, like the title */
 .plaza-zoom { display: flex; flex-direction: column; gap: 0.5rem; }
