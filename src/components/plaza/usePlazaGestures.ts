@@ -11,8 +11,6 @@ import type { Crowd } from "./useCrowd";
 const DRAG_START = 6;
 /** Wheel sensitivity: zoom follows how far the wheel moved, not how many events fired. */
 const WHEEL_ZOOM = 0.0015;
-/** One press of a zoom button. */
-export const ZOOM_STEP = 1.3;
 /** Taps above this height (stage units) are sky, not floor. */
 const TAP_MIN_Y = 25;
 
@@ -25,8 +23,6 @@ export type PlazaGestures = {
   onPointerMove: (e: PointerEvent<HTMLElement>) => void;
   onPointerEnd: (e: PointerEvent<HTMLElement>) => void;
   onClick: (e: MouseEvent<HTMLElement>) => void;
-  /** Zooms by `factor` around the middle of the screen. */
-  zoomStep: (factor: number) => void;
 };
 
 const toWorld = (x: number, y: number, rect: DOMRect): Point => ({
@@ -177,12 +173,5 @@ export function usePlazaGestures(
     }
   };
 
-  const zoomStep = (factor: number): void => {
-    const frame = measure();
-    if (frame !== null) {
-      zoomBy(factor, { x: 0, y: 0 }, frame.view);
-    }
-  };
-
-  return { rootRef, onPointerDown, onPointerMove, onPointerEnd, onClick, zoomStep };
+  return { rootRef, onPointerDown, onPointerMove, onPointerEnd, onClick };
 }

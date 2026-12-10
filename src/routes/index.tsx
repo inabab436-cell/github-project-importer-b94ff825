@@ -4,7 +4,7 @@ import { PlazaScene } from "@/components/plaza/PlazaScene";
 import { FIRST_PAINT } from "@/components/plaza/sceneLayers";
 import { Character } from "@/components/plaza/Character";
 import { useCrowd } from "@/components/plaza/useCrowd";
-import { ZOOM_STEP, usePlazaGestures } from "@/components/plaza/usePlazaGestures";
+import { usePlazaGestures } from "@/components/plaza/usePlazaGestures";
 import { cameraTransform } from "@/components/plaza/camera";
 import type { Agent } from "@/components/plaza/useCrowd";
 
@@ -97,26 +97,6 @@ function Index() {
       </div>
       <div id="ui-layer" className="pointer-events-none absolute inset-0">
         <h1 className="elissa-name absolute left-[4%] top-[2.5%]">Elissa</h1>
-        {/* Zoom-out button: the same zoom as a pinch or the mouse wheel, around the middle of the screen */}
-        <div
-          className="plaza-zoom pointer-events-auto absolute bottom-[3%] right-[4%]"
-          onPointerDown={(e) => {
-            e.stopPropagation();
-          }}
-          onClick={(e) => {
-            e.stopPropagation();
-          }}
-        >
-          <button
-            type="button"
-            aria-label="Zoom out"
-            onClick={() => {
-              gestures.zoomStep(1 / ZOOM_STEP);
-            }}
-          >
-            −
-          </button>
-        </div>
       </div>
     </main>
   );
