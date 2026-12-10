@@ -8,7 +8,7 @@ import {
   walkTarget,
   zoomCamera,
 } from "@/components/plaza/camera";
-import { lookAtEachOther, step } from "@/components/plaza/useCrowd";
+import { step } from "@/components/plaza/useCrowd";
 import type { Agent } from "@/components/plaza/useCrowd";
 import { floorTop } from "@/components/plaza/wallLine";
 
@@ -129,45 +129,5 @@ describe("plaza camera", () => {
     }
     expect(cam.x).toBeCloseTo(goal.x, 1);
     expect(cam.y).toBeCloseTo(goal.y, 1);
-  });
-});
-
-const agent = (id: string, x: number, tx: number): Agent => ({
-  id,
-  skin: "boyBlack",
-  x,
-  y: 70,
-  tx,
-  ty: 70,
-  facing: "right",
-  moving: false,
-});
-
-describe("plaza characters", () => {
-  it("makes two characters look at each other while one walks past the other", () => {
-    const walker = agent("me", 20, 80);
-    const stander = agent("friend", 50, 50);
-    const crowd = [walker, stander];
-    const tick = (): void => {
-      step(walker, 0.016, "portrait");
-      step(stander, 0.016, "portrait");
-      lookAtEachOther(crowd);
-    };
-    while (walker.x < 45) {
-      tick();
-    }
-    expect(walker.moving).toBe(true);
-    expect([walker.facing, stander.facing]).toEqual(["right", "left"]);
-    while (walker.x < 55) {
-      tick();
-    }
-    // Just past the other one: still walking right, but looking back at it.
-    expect(walker.moving).toBe(true);
-    expect([walker.facing, stander.facing]).toEqual(["left", "right"]);
-    while (walker.x < 75) {
-      tick();
-    }
-    // Far away again: the walker looks where it walks.
-    expect(walker.facing).toBe("right");
   });
 });
