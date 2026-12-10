@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Skin } from "./Character";
-import { cameraGoal, followCamera, panCamera, walkTarget } from "./camera";
-import type { Camera, View } from "./camera";
+import { cameraGoal, followCamera, panCamera, walkTarget, zoomCamera } from "./camera";
+import type { Camera, Point, View } from "./camera";
 import type { Orientation } from "./sceneLayers";
 import { currentOrientation, floorTop } from "./wallLine";
 
@@ -24,6 +24,8 @@ export type Crowd = {
   walkTo: (x: number, y: number) => void;
   /** Hand drag: slides the camera by (dx, dy) stage units and stops following until the next walk. */
   panBy: (dx: number, dy: number, view: View) => void;
+  /** User zoom: scales by `factor` around the world point `anchor`; also stops following. */
+  zoomBy: (factor: number, anchor: Point, view: View) => void;
 };
 
 /** Y is weighted more for distance checks (depth is compressed). */
@@ -73,11 +75,11 @@ function lookAt(p: Agent, crowd: Array<Agent>, me: Agent | undefined): void {
 export function useCrowd(initial: Array<Agent>): Crowd {
   const ref = useRef(initial.map((a) => structuredClone(a)));
   const [agents, setAgents] = useState(ref.current);
-  const camRef = useRef<Camera>({ x: 0, y: 0 });
+  const camRef = useRef<Camera>({ x: 0, y: 0, zoom: 1 });
   const followRef = useRef(true);
   const [camera, setCamera] = useState<Camera>(() => {
     const me = findMe(ref.current);
-    const start = me === undefined ? cameraGoal(50, 50) : cameraGoal(me.x, me.y);
+    const start = { ...(me === undefined ? cameraGoal(50, 50) : cameraGoal(me.x, me.y)), zoom: 1 };
     camRef.current = start;
     return start;
   });
@@ -117,10 +119,15 @@ export function useCrowd(initial: Array<Agent>): Crowd {
       followRef.current = true;
     }
   };
-  const panBy = (dx: number, dy: number, view: View): void => {
+  const panBy = useCallback((dx: number, dy: number, view: View): void => {
     followRef.current = false;
     camRef.current = panCamera(camRef.current, dx, dy, view);
     setCamera(camRef.current);
-  };
-  return { agents, camera, walkTo, panBy };
+  }, []);
+  const zoomBy = useCallback((factor: number, anchor: Point, view: View): void => {
+    followRef.current = false;
+    camRef.current = zoomCamera(camRef.current, factor, anchor, view);
+    setCamera(camRef.current);
+  }, []);
+  return { agents, camera, walkTo, panBy, zoomBy };
 }

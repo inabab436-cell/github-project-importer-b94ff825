@@ -200,7 +200,14 @@
   --plaza-sh: max(100cqh, calc(100cqw / var(--plaza-ratio)));
 }
 @media (orientation: portrait) { .plaza-root { --plaza-ratio: calc(1440 / 2580); } }
-.plaza-world { position: absolute; left: 0; top: 0; width: var(--plaza-sw); height: var(--plaza-sh); will-change: transform; }
+.plaza-world { position: absolute; left: 0; top: 0; width: var(--plaza-sw); height: var(--plaza-sh); transform-origin: 0 0; will-change: transform; }
+/* Zoom buttons (HUD): gold on night glass, like the title */
+.plaza-zoom { display: flex; flex-direction: column; gap: 0.5rem; }
+.plaza-zoom button { width: 2.75rem; height: 2.75rem; border-radius: 9999px; font-size: 1.5rem; line-height: 1; font-weight: 700;
+  color: var(--elissa-gold); background: oklch(0.2 0.06 300 / 0.6); border: 1px solid var(--elissa-gold-deep);
+  box-shadow: 0 2px 8px oklch(0.15 0.05 300 / 0.6); backdrop-filter: blur(6px); cursor: pointer; }
+.plaza-zoom button:active { background: oklch(0.3 0.08 300 / 0.8); }
+.plaza-zoom button:focus-visible { outline: 2px solid var(--elissa-gold); outline-offset: 2px; }
 .plaza-stage, .plaza-bay { position: absolute; inset: 0; }
 /* Side bays mirror the centre bay; 1px overlap hides the seam */
 .plaza-bay-left { transform: translateX(calc(-100% + 1px)) scaleX(-1); }

@@ -4,6 +4,7 @@ import { PlazaScene } from "@/components/plaza/PlazaScene";
 import { FIRST_PAINT } from "@/components/plaza/sceneLayers";
 import { Character } from "@/components/plaza/Character";
 import { useCrowd } from "@/components/plaza/useCrowd";
+import { ZOOM_STEP, usePlazaGestures } from "@/components/plaza/usePlazaGestures";
 import { cameraTransform } from "@/components/plaza/camera";
 import type { Agent } from "@/components/plaza/useCrowd";
 
@@ -56,70 +57,22 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-/** Pixels a press must move before it counts as a drag rather than a tap. */
-const DRAG_START = 6;
-
 function Index() {
-  const { agents, camera, walkTo, panBy } = useCrowd(START);
+  const crowd = useCrowd(START);
+  const { agents, camera } = crowd;
   const stageRef = useRef<HTMLDivElement>(null);
-  // Hand drag: a press that moves more than a few pixels slides the plaza instead of walking.
-  const dragRef = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
-  const draggedRef = useRef(false);
-  const endDrag = (): void => {
-    draggedRef.current = dragRef.current?.moved === true;
-    dragRef.current = null;
-  };
+  const gestures = usePlazaGestures(stageRef, crowd);
   return (
     <main
+      ref={gestures.rootRef}
       className="plaza-root relative h-dvh w-full touch-none overflow-hidden bg-background"
-      onPointerDown={(e) => {
-        draggedRef.current = false;
-        dragRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
-      }}
-      onPointerMove={(e) => {
-        const drag = dragRef.current;
-        const stage = stageRef.current;
-        if (drag === null || drag.id !== e.pointerId || stage === null) {
-          return;
-        }
-        const dx = e.clientX - drag.x,
-          dy = e.clientY - drag.y;
-        if (!drag.moved && Math.hypot(dx, dy) < DRAG_START) {
-          return;
-        }
-        if (!drag.moved) {
-          drag.moved = true;
-          e.currentTarget.setPointerCapture(e.pointerId);
-        }
-        const r = stage.getBoundingClientRect();
-        panBy((dx / r.width) * 100, (dy / r.height) * 100, {
-          w: (e.currentTarget.clientWidth / r.width) * 100,
-          h: (e.currentTarget.clientHeight / r.height) * 100,
-        });
-        drag.x = e.clientX;
-        drag.y = e.clientY;
-      }}
-      onPointerUp={endDrag}
-      onPointerCancel={endDrag}
-      onClick={(e) => {
-        if (draggedRef.current) {
-          draggedRef.current = false;
-          return;
-        }
-        // Tap anywhere on the floor to walk; the point is measured against the stage (centre bay).
-        const stage = stageRef.current;
-        if (stage === null) {
-          return;
-        }
-        const r = stage.getBoundingClientRect();
-        const x = ((e.clientX - r.left) / r.width) * 100,
-          y = ((e.clientY - r.top) / r.height) * 100;
-        if (y > 25) {
-          walkTo(x, y);
-        }
-      }}
+      onPointerDown={gestures.onPointerDown}
+      onPointerMove={gestures.onPointerMove}
+      onPointerUp={gestures.onPointerEnd}
+      onPointerCancel={gestures.onPointerEnd}
+      onClick={gestures.onClick}
     >
-      {/* Camera: the whole world (scene + characters) slides to follow "me" or the dragging hand; the HUD stays put */}
+      {/* Camera: the whole world (scene + characters) slides to follow "me" or the hand (drag, pinch, wheel); the HUD stays put */}
       <div id="camera" className="plaza-world" style={{ transform: cameraTransform(camera) }}>
         {/* Scene layer: sky, floor, wall and every decoration are separate layers */}
         <PlazaScene />
@@ -144,6 +97,35 @@ function Index() {
       </div>
       <div id="ui-layer" className="pointer-events-none absolute inset-0">
         <h1 className="elissa-name absolute left-[4%] top-[2.5%]">Elissa</h1>
+        {/* Zoom buttons: the same zoom as a pinch or the mouse wheel, around the middle of the screen */}
+        <div
+          className="plaza-zoom pointer-events-auto absolute bottom-[3%] right-[4%]"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+          }}
+        >
+          <button
+            type="button"
+            aria-label="Zoom in"
+            onClick={() => {
+              gestures.zoomStep(ZOOM_STEP);
+            }}
+          >
+            +
+          </button>
+          <button
+            type="button"
+            aria-label="Zoom out"
+            onClick={() => {
+              gestures.zoomStep(1 / ZOOM_STEP);
+            }}
+          >
+            −
+          </button>
+        </div>
       </div>
     </main>
   );

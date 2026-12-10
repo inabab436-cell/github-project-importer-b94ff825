@@ -26,7 +26,13 @@ function Layers({ layers }: { layers: Array<SceneLayer> }): ReactElement {
 }
 
 // Gold lines joining the two drawn sets of floor lines; sized and placed exactly like the floor layer.
-function FloorLines({ orientation, floor }: { orientation: Orientation; floor: SceneLayer }): ReactElement {
+function FloorLines({
+  orientation,
+  floor,
+}: {
+  orientation: Orientation;
+  floor: SceneLayer;
+}): ReactElement {
   const set = FLOOR_LINES[orientation];
   const edge = set.thickness / 2 - 0.75;
   return (
@@ -36,7 +42,12 @@ function FloorLines({ orientation, floor }: { orientation: Orientation; floor: S
       viewBox={`0 0 ${set.width} ${set.height}`}
       preserveAspectRatio="none"
       aria-hidden="true"
-      style={{ left: `${floor.x}%`, top: `${floor.y}%`, width: `${floor.w}%`, height: `${floor.h}%` }}
+      style={{
+        left: `${floor.x}%`,
+        top: `${floor.y}%`,
+        width: `${floor.w}%`,
+        height: `${floor.h}%`,
+      }}
     >
       {set.lines.map((line) => {
         const d = floorLinePath(line, set);

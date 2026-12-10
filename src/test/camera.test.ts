@@ -1,12 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { WORLD, cameraTransform, followCamera, panCamera, walkTarget } from "@/components/plaza/camera";
+import {
+  MAX_ZOOM,
+  WORLD,
+  cameraTransform,
+  followCamera,
+  panCamera,
+  walkTarget,
+  zoomCamera,
+} from "@/components/plaza/camera";
 import { step } from "@/components/plaza/useCrowd";
 import type { Agent } from "@/components/plaza/useCrowd";
 import { floorTop } from "@/components/plaza/wallLine";
 
 describe("plaza camera", () => {
-  it("shows the plaza at its normal size, never zoomed", () => {
-    expect(cameraTransform({ x: 50, y: 50 })).not.toContain("scale");
+  it("shows the plaza at its normal size until the user zooms", () => {
+    expect(cameraTransform({ x: 50, y: 50, zoom: 1 })).toContain("scale(1)");
+    expect(followCamera({ x: 50, y: 50, zoom: 1.7 }, { x: 90, y: 60 }, 0.016).zoom).toBe(1.7);
   });
 
   it("makes the plaza three bays wide with extra sky above", () => {
@@ -59,18 +68,57 @@ describe("plaza camera", () => {
   it("slides the plaza with a hand drag and stops at the world's edges", () => {
     const view = { w: 100, h: 60 };
     // Dragging the finger right and down brings the left and upper part of the world into view.
-    expect(panCamera({ x: 50, y: 50 }, 10, 5, view)).toEqual({ x: 40, y: 45 });
-    expect(panCamera({ x: 50, y: 50 }, 900, 900, view)).toEqual({
+    expect(panCamera({ x: 50, y: 50, zoom: 1 }, 10, 5, view)).toEqual({ x: 40, y: 45, zoom: 1 });
+    expect(panCamera({ x: 50, y: 50, zoom: 1 }, 900, 900, view)).toEqual({
       x: WORLD.minX + 50,
       y: WORLD.minY + 30,
+      zoom: 1,
     });
-    expect(panCamera({ x: 50, y: 50 }, -900, -900, view)).toEqual({ x: WORLD.maxX - 50, y: 70 });
+    expect(panCamera({ x: 50, y: 50, zoom: 1 }, -900, -900, view)).toEqual({
+      x: WORLD.maxX - 50,
+      y: 70,
+      zoom: 1,
+    });
     // A focus parked past the visible range (character at the edge) responds to the drag at once.
-    expect(panCamera({ x: 196, y: 50 }, 10, 0, view).x).toBe(140);
+    expect(panCamera({ x: 196, y: 50, zoom: 1 }, 10, 0, view).x).toBe(140);
+  });
+
+  it("zooms in and out around the point under the fingers", () => {
+    const view = { w: 100, h: 60 };
+    const cam = { x: 50, y: 50, zoom: 1 };
+    expect(zoomCamera(cam, 2, { x: 50, y: 50 }, view)).toEqual({ x: 50, y: 50, zoom: 2 });
+    // The anchor stays where it was on screen: 20 units right of the middle at zoom 1 is
+    // 10 units right of it at zoom 2.
+    expect(zoomCamera(cam, 2, { x: 70, y: 50 }, view)).toEqual({ x: 60, y: 50, zoom: 2 });
+    const back = zoomCamera(
+      zoomCamera(cam, 2, { x: 70, y: 50 }, view),
+      0.5,
+      { x: 70, y: 50 },
+      {
+        w: 50,
+        h: 30,
+      },
+    );
+    expect(back).toEqual(cam);
+  });
+
+  it("stops zooming in at the limit and zooming out once the screen shows the whole world height", () => {
+    const view = { w: 100, h: 60 };
+    const cam = { x: 50, y: 50, zoom: 1 };
+    expect(zoomCamera(cam, 100, { x: 50, y: 50 }, view).zoom).toBe(MAX_ZOOM);
+    const out = zoomCamera(cam, 0.001, { x: 50, y: 50 }, view);
+    const shownH = (view.h * cam.zoom) / out.zoom;
+    const shownW = (view.w * cam.zoom) / out.zoom;
+    expect(shownH).toBeCloseTo(WORLD.maxY - WORLD.minY, 6);
+    expect(shownW).toBeLessThanOrEqual(WORLD.maxX - WORLD.minX);
+    // Nothing past the world's edges comes into view.
+    expect(out.y - shownH / 2).toBeCloseTo(WORLD.minY, 6);
+    expect(out.x - shownW / 2).toBeGreaterThanOrEqual(WORLD.minX);
+    expect(out.x + shownW / 2).toBeLessThanOrEqual(WORLD.maxX);
   });
 
   it("eases towards the character instead of jumping", () => {
-    const start = { x: 50, y: 50 };
+    const start = { x: 50, y: 50, zoom: 1 };
     const goal = { x: 180, y: 70 };
     const next = followCamera(start, goal, 0.016);
     expect(next.x).toBeGreaterThan(start.x);
